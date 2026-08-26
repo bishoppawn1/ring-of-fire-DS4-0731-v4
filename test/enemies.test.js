@@ -108,6 +108,24 @@ test('tank fires 3 bullets', () => {
   assert.equal(s.bullets.count, 3);
 });
 
+test('every enemy type fires bullets with finite coordinates', () => {
+  // Regression: radial/spiral/tank used to fire bullets with undefined x/y
+  // (NaN after integration) — invisible and unable to hit the player.
+  for (const type of ['shooter', 'radial', 'spiral', 'tank']) {
+    const s = createGame(1);
+    spawnEnemy(s, type);
+    updateEnemies(s, DT);
+    assert.ok(s.bullets.count > 0, `${type} fired`);
+    for (let i = 0; i < s.bullets.count; i++) {
+      const b = s.bullets.pool[i];
+      assert.ok(
+        Number.isFinite(b.x) && Number.isFinite(b.y),
+        `${type} bullet ${i} has finite position (x=${b.x}, y=${b.y})`,
+      );
+    }
+  }
+});
+
 test('hit consumes bullet and kills enemy with score, particles, float', () => {
   const s = createGame(1);
   const e = spawnEnemy(s, 'shooter');

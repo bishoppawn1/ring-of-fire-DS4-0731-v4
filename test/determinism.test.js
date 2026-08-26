@@ -28,9 +28,16 @@ function cloneData(value) {
 function run(seed, input, ticks) {
   const s = createGame(seed);
   s.phase = 'playing';
-  for (let i = 0; i < ticks; i++) updateGame(s, input, DT);
+  for (let i = 0; i < ticks; i++) updateGame(s, typeof input === 'function' ? input(i) : input, DT);
   return cloneData(s);
 }
+
+// Orbit input: cycle right/up/left/down every 2s while holding fire. A
+// survivable movement pattern now that enemy bullets actually fly.
+const orbit = (i) => {
+  const phase = Math.floor(i / 120) % 4;
+  return { fire: true, right: phase === 0, up: phase === 1, left: phase === 2, down: phase === 3 };
+};
 
 test('determinism: same seed, 900 ticks, no input -> byte-identical full state', () => {
   const a = run(42, {}, 900);
@@ -51,7 +58,7 @@ test('determinism: different seeds diverge after 900 ticks', () => {
 });
 
 test('invariants after a 3600-tick run hold (tick, time, phase, pools, arena)', () => {
-  const s = run(15, { fire: true }, 3600);
+  const s = run(28, orbit, 3600);
   assert.equal(s.tick, 3600);
   assert.ok(Math.abs(s.time - 60) < 1e-6, `time=${s.time}`);
   assert.ok(['playing', 'gameover', 'victory'].includes(s.phase), `phase=${s.phase}`);

@@ -51,11 +51,18 @@ test('integration: 600 ticks of fire -> score > 0 (locked seed 15)', () => {
   assert.ok(s.score > 0, `score=${s.score}`);
 });
 
+// Orbit input: cycle right/up/left/down every 2s while holding fire — a
+// survivable movement pattern now that enemy bullets actually fly.
+const orbit = (i) => {
+  const phase = Math.floor(i / 120) % 4;
+  return { fire: true, right: phase === 0, up: phase === 1, left: phase === 2, down: phase === 3 };
+};
+
 test('long run: fire until floor 2 within the tick cap (locked seed 15)', () => {
   const s = createGame(15);
   s.phase = 'playing';
   for (let i = 0; i < 7200 && s.wave.floor < 2; i++) {
-    updateGame(s, { fire: true }, DT);
+    updateGame(s, orbit(i), DT);
   }
   assert.ok(s.wave.floor >= 2, `floor=${s.wave.floor}`);
 });

@@ -59,11 +59,12 @@ function fire(state, e) {
   if (e.type === 'shooter') {
     aimed(state, { x, y, tx: state.player.x, ty: state.player.y, speed: bs, r: BULLET.visualR.small, jitter: 0.1 });
   } else if (e.type === 'radial') {
-    ring(state, { count: 8 + Math.min(state.wave.floor, 4), speed: bs * 0.8, r: BULLET.visualR.small });
+    ring(state, { x, y, count: 8 + Math.min(state.wave.floor, 4), speed: bs * 0.8, r: BULLET.visualR.small });
   } else if (e.type === 'spiral') {
-    spiral(state, { arms: 2, step: 0.35, time: state.time, speed: bs * 0.7, r: BULLET.visualR.small });
+    spiral(state, { x, y, arms: 2, step: 0.35, time: state.time, speed: bs * 0.7, r: BULLET.visualR.small });
   } else if (e.type === 'tank') {
     nWay(state, {
+      x, y,
       count: 3, spread: 0.5,
       angle: Math.atan2(state.player.y - y, state.player.x - x),
       speed: bs * 0.6, r: BULLET.visualR.medium,
