@@ -253,6 +253,7 @@ export function updatePlayer(state, input, dt) {
   p.dashT = Math.max(0, p.dashT - dt);
   p.seekerT = Math.max(0, p.seekerT - dt);
   p.comboT = Math.max(0, p.comboT - dt);
+  if (p.comboT <= 0) p.combo = 0;
   p.shake = Math.max(0, p.shake - 20 * dt);
   tryDash(state, input);
   tryBomb(state, input);

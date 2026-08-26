@@ -13,6 +13,7 @@ export const PLAYER = {
   grazeCharge: 12, chargeMax: 100,
   bombCount: 10, bombSpeed: 460, bombR: 6, bombLife: 0.5, bombMax: 2, bombInvuln: 0.5,
   seekerTime: 8, seekerTurn: 6,
+  comboWindow: 2.0, comboMax: 5,
 };
 export const BULLET = {
   enemyPool: 1000, playerPool: 64, hitboxScale: 0.7, cullMargin: 60,
@@ -45,11 +46,15 @@ export const PICKUP = {
   gemValue: 100, dropChance: 0.12,
   weights: { gem: 40, heal: 15, shield: 15, bomb: 10, seeker: 20 },
 };
+export const STARS = { count: 60 };
 export const COLORS = {
   bg: '#0b0e14', ring: '#e8e8f0', player: '#33dd55', playerBullet: '#66ccff',
   enemyBullet: '#ff5566', particle: '#ffdd88', float: '#ffffff',
   weaponL2: '#55ddff', weaponL3: '#77aaff', weaponL4: '#bb99ff',
   nova: '#ffdd88', bomb: '#ff8833', dashBurst: '#66ccff',
+  charge: '#ffdd88', star: '#8899bb',
+  pickupGem: '#ffdd88', pickupHeal: '#33dd55', pickupShield: '#33aaff',
+  pickupBomb: '#ff8833', pickupSeeker: '#cc66ff',
 };
 export const TIMING = { fixedStep: 1 / 60, maxFrameDelta: 0.05, intermission: 1.5 };
 export const POOLS = { particles: 256, floats: 32 };

@@ -3,7 +3,7 @@
 // (score, particles, drops, splitter minis), and contact damage.
 // Deterministic: all randomness comes from state.rng.spawn / state.rng.misc.
 
-import { ARENA, ENEMY_TYPES, WAVE, BULLET } from './constants.js';
+import { ARENA, ENEMY_TYPES, WAVE, BULLET, PLAYER } from './constants.js';
 import { circleOverlap } from './collision.js';
 import { swapRemove } from './bullets.js';
 import { aimed, ring, spiral, nWay } from './patterns.js';
@@ -137,9 +137,13 @@ function killEnemy(state, e, index) {
     m2.x = e.x + 10;
     m2.y = e.y;
   }
-  state.score += e.value;
+  state.player.combo += 1;
+  state.player.comboT = PLAYER.comboWindow;
+  const mult = Math.min(state.player.combo, PLAYER.comboMax);
+  const gained = e.value * mult;
+  state.score += gained;
   spawnParticles(state, { x: e.x, y: e.y, count: e.type === 'tank' ? 24 : 10, color: e.color });
-  spawnFloat(state, { x: e.x, y: e.y, text: '+' + e.value });
+  spawnFloat(state, { x: e.x, y: e.y, text: '+' + gained });
   const drop = rollDrop(state, e.elite);
   if (drop !== null) spawnPickup(state, { x: e.x, y: e.y, type: drop });
   const last = state.enemies.length - 1;

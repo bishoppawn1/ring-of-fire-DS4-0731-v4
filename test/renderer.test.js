@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 import { draw } from '../src/render/renderer.js';
 import { createGame } from '../src/core/state.js';
-import { ARENA, CANVAS, COLORS } from '../src/core/constants.js';
+import { ARENA, CANVAS, COLORS, PLAYER, STARS } from '../src/core/constants.js';
+import { spawnPickup } from '../src/core/pickups.js';
 
 // Recording mock: every shape call is pushed onto `calls` as a tuple.
 // fillStyle/strokeStyle/lineWidth/font/textAlign are plain properties.
@@ -18,6 +19,9 @@ function mockCtx() {
     stroke() {},
     fillRect(x, y, w, h) { calls.push(['fillRect', x, y, w, h]); },
     fillText(t, x, y) { calls.push(['fillText', t, x, y]); },
+    save() {},
+    restore() {},
+    translate(x, y) { calls.push(['translate', x, y]); },
   };
 }
 
@@ -26,14 +30,13 @@ const rects = (ctx) => ctx.calls.filter((c) => c[0] === 'fillRect');
 const texts = (ctx) => ctx.calls.filter((c) => c[0] === 'fillText');
 const hasArc = (ctx, x, y, r) => arcs(ctx).some((c) => c[1] === x && c[2] === y && c[3] === r);
 
-test('menu phase: background fill + arena ring only, no player', () => {
+test('menu phase: background fill + stars + arena ring only, no player', () => {
   const state = createGame(1);
   const ctx = mockCtx();
   draw(state, ctx);
-  assert.equal(ctx.fillStyle, COLORS.bg);
   assert.ok(rects(ctx).some((c) => c[1] === 0 && c[2] === 0 && c[3] === CANVAS.w && c[4] === CANVAS.h));
   assert.ok(hasArc(ctx, ARENA.x, ARENA.y, ARENA.r));
-  assert.equal(arcs(ctx).length, 1); // ring only: player hidden outside playing/paused
+  assert.equal(arcs(ctx).length, 1 + STARS.count); // ring + starfield only
 });
 
 test('player drawn at its position during play and pause', () => {
@@ -135,7 +138,7 @@ test('particles drawn one arc per active slot, inactive slots skipped', () => {
   state.particles.count = 4;
   const ctx = mockCtx();
   draw(state, ctx);
-  assert.equal(arcs(ctx).length, 4); // arena ring + 3 active particles
+  assert.equal(arcs(ctx).length, 4 + STARS.count); // stars + arena ring + 3 active particles
   assert.ok(hasArc(ctx, 10, 20, 2));
   assert.ok(hasArc(ctx, 30, 40, 2));
   assert.ok(hasArc(ctx, 50, 60, 2));
@@ -172,4 +175,80 @@ test('hand-built state renders pinned shapes (shape-only coupling)', () => {
   assert.ok(hasArc(ctx, 600, 610, 2));
   assert.ok(texts(ctx).some((c) => c[1] === '+50' && c[2] === 700 && c[3] === 710));
   assert.ok(rects(ctx).some((c) => c[3] === 200 && c[4] === 8));
+});
+
+test('starfield is deterministic for the same seed', () => {
+  const a = mockCtx();
+  draw(createGame(7), a);
+  const b = mockCtx();
+  draw(createGame(7), b);
+  const starArcs = (ctx) => arcs(ctx).filter((c) => c[3] < 2);
+  assert.equal(starArcs(a).length, STARS.count);
+  assert.deepEqual(starArcs(a), starArcs(b));
+});
+
+test('charge ring draws around the player proportional to charge', () => {
+  const state = createGame(1);
+  state.phase = 'playing';
+  state.player.charge = 50;
+  const ctx = mockCtx();
+  draw(state, ctx);
+  assert.ok(hasArc(ctx, 400, 400, PLAYER.r + 4), 'charge ring present');
+  state.player.charge = 0;
+  const empty = mockCtx();
+  draw(state, empty);
+  assert.ok(!hasArc(empty, 400, 400, PLAYER.r + 4), 'no ring at zero charge');
+});
+
+test('invuln blink skips the player draw on blink ticks', () => {
+  const state = createGame(1);
+  state.phase = 'playing';
+  state.player.invulnT = 0.35; // floor(3.5) % 2 === 1 -> blink off
+  const off = mockCtx();
+  draw(state, off);
+  assert.ok(!hasArc(off, 400, 400, PLAYER.r), 'player hidden during blink');
+  state.player.invulnT = 0.25; // floor(2.5) % 2 === 0 -> visible
+  const on = mockCtx();
+  draw(state, on);
+  assert.ok(hasArc(on, 400, 400, PLAYER.r), 'player visible between blinks');
+});
+
+test('screen shake translates the scene when active', () => {
+  const state = createGame(1);
+  state.phase = 'playing';
+  state.player.shake = 4;
+  state.tick = 5;
+  const ctx = mockCtx();
+  draw(state, ctx);
+  const translates = ctx.calls.filter((c) => c[0] === 'translate');
+  assert.equal(translates.length, 1);
+  assert.ok(Math.abs(translates[0][1]) > 0 || Math.abs(translates[0][2]) > 0, 'non-zero offset');
+  state.player.shake = 0;
+  const calm = mockCtx();
+  draw(state, calm);
+  assert.equal(calm.calls.filter((c) => c[0] === 'translate').length, 0, 'no shake, no translate');
+});
+
+test('player bullets draw with their own color', () => {
+  const state = createGame(1);
+  state.phase = 'playing';
+  const slots = state.playerBullets.pool;
+  slots[0].x = 120; slots[0].y = 130; slots[0].r = 4; slots[0].color = '#66ccff'; slots[0].active = true;
+  slots[1].x = 220; slots[1].y = 230; slots[1].r = 4; slots[1].color = '#bb99ff'; slots[1].active = true;
+  state.playerBullets.count = 2;
+  const ctx = mockCtx();
+  draw(state, ctx);
+  assert.equal(ctx.fillStyle, '#bb99ff'); // last bullet's color wins
+});
+
+test('pickups draw with their type color', () => {
+  const state = createGame(1);
+  state.phase = 'playing';
+  spawnPickup(state, { x: 300, y: 310, type: 'gem' });
+  spawnPickup(state, { x: 500, y: 510, type: 'seeker' });
+  const ctx = mockCtx();
+  draw(state, ctx);
+  assert.ok(hasArc(ctx, 300, 310, 6));
+  assert.ok(hasArc(ctx, 500, 510, 6));
+  assert.equal(ctx.fillStyle, COLORS.pickupSeeker);
 });

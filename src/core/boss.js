@@ -129,6 +129,7 @@ export function checkBossHits(state) {
       boss.hp -= 1;
       if (boss.hp <= 0) {
         state.score += BOSS.value;
+        state.player.shake = Math.max(state.player.shake, 8);
         spawnParticles(state, { x: boss.x, y: boss.y, count: DEATH_PARTICLES, color: BOSS.color });
         spawnFloat(state, { x: boss.x, y: boss.y, text: '+' + BOSS.value });
         spawnPickup(state, { x: boss.x, y: boss.y, type: 'bomb' });
