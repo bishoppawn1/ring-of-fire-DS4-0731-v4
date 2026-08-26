@@ -23,6 +23,10 @@ export const ENEMY_TYPES = {
   radial: { r: 14, hp: 1, value: 150, fireEvery: 2.2, color: '#ff8833' },
   spiral: { r: 14, hp: 2, value: 200, fireEvery: 1.8, color: '#ffcc44' },
   tank: { r: 22, hp: 8, value: 400, fireEvery: 2.5, color: '#dd6644' },
+  diver: { r: 10, hp: 1, value: 120, fireEvery: 999, color: '#ff5577' },
+  splitter: { r: 12, hp: 1, value: 150, fireEvery: 2.0, color: '#ff9944' },
+  sniper: { r: 12, hp: 1, value: 180, fireEvery: 2.4, color: '#ff66aa', chargeTime: 0.6, chargeSpeed: 3.0 },
+  mini: { r: 7, hp: 1, value: 50, fireEvery: 999, color: '#ff9944' },
 };
 export const WAVE = {
   enemyCount: (n) => Math.min(3 + 2 * n, 25),
@@ -30,8 +34,17 @@ export const WAVE = {
   bulletSpeed: (n) => Math.min(90 + 12 * n, 260),
   hpScale: (n) => 1 + 0.1 * n,
   bossEvery: 5,
+  eliteChance: 0.12,
 };
-export const BOSS = { hp: 400, value: 5000, r: 40, color: '#cc33ff', phaseAt: [0.66, 0.33] };
+export const BOSS = {
+  hp: 400, value: 5000, r: 40, color: '#cc33ff',
+  phaseAt: [0.66, 0.33], enrageAt: 0.15,
+};
+export const PICKUP = {
+  pool: 32, life: 8, r: 6, speed: 40, magnetR: 90, magnetSpeed: 300,
+  gemValue: 100, dropChance: 0.12,
+  weights: { gem: 40, heal: 15, shield: 15, bomb: 10, seeker: 20 },
+};
 export const COLORS = {
   bg: '#0b0e14', ring: '#e8e8f0', player: '#33dd55', playerBullet: '#66ccff',
   enemyBullet: '#ff5566', particle: '#ffdd88', float: '#ffffff',

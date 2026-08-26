@@ -4,9 +4,10 @@
 
 import { updatePlayer } from './player.js';
 import { updateWaves } from './waves.js';
-import { updateEnemies, checkEnemyHits } from './enemies.js';
+import { updateEnemies, checkEnemyHits, checkEnemyContact } from './enemies.js';
 import { updateBoss, checkBossHits } from './boss.js';
 import { updateBullets, checkBulletHits, checkGraze, cullBullets } from './bullets.js';
+import { updatePickups, collectPickups } from './pickups.js';
 import { updateParticles } from './particles.js';
 
 /**
@@ -23,9 +24,12 @@ export function updateGame(state, input, dt) {
   updateEnemies(state, dt);
   updateBoss(state, dt);
   updateBullets(state, dt);
+  updatePickups(state, dt);
+  collectPickups(state);
   checkEnemyHits(state);
   checkBossHits(state);
   checkBulletHits(state);
+  checkEnemyContact(state);
   checkGraze(state);
   cullBullets(state);
   updateParticles(state, dt);

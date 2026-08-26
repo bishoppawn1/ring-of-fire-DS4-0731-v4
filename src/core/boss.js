@@ -7,11 +7,12 @@ import { circleOverlap } from './collision.js';
 import { swapRemove } from './bullets.js';
 import { nWay, ring, spiral } from './patterns.js';
 import { spawnParticles, spawnFloat } from './particles.js';
+import { spawnPickup } from './pickups.js';
 
 const ORBIT_R = 160;
 const ORBIT_SPEED = 0.6;
 const JITTER = 0.05;
-const FIRE_INTERVAL = [1.4, 1.1, 0.8];
+const FIRE_INTERVAL = [1.4, 1.1, 0.8, 0.5];
 const DEATH_PARTICLES = 40;
 
 function orbitX(time) {
@@ -22,12 +23,13 @@ function orbitY(time) {
   return ARENA.y + ORBIT_R * Math.sin(time * ORBIT_SPEED);
 }
 
-/** 0 above 66% hp, 1 above 33% hp, 2 below. */
+/** 0 above 66% hp, 1 above 33% hp, 2 above 15% hp, 3 enraged below. */
 export function bossPhase(boss) {
   const frac = boss.hp / boss.maxHp;
   if (frac > BOSS.phaseAt[0]) return 0;
   if (frac > BOSS.phaseAt[1]) return 1;
-  return 2;
+  if (frac > BOSS.enrageAt) return 2;
+  return 3;
 }
 
 /** Create the boss at its orbit position and store it on state. */
@@ -75,7 +77,7 @@ function firePatterns(state, boss) {
       speed: 130,
       r: BULLET.visualR.small,
     });
-  } else if (phase === 2) {
+  } else if (phase >= 2) {
     ring(state, {
       x: boss.x, y: boss.y,
       count: 16 + state.rng.boss.int(0, 9),
@@ -90,6 +92,14 @@ function firePatterns(state, boss) {
       speed: 140,
       r: BULLET.visualR.small,
     });
+    if (phase === 3) {
+      ring(state, {
+        x: boss.x, y: boss.y,
+        count: 20,
+        speed: 170,
+        r: BULLET.visualR.small,
+      });
+    }
   }
   fireAimed(state, boss, bs);
 }
@@ -121,6 +131,8 @@ export function checkBossHits(state) {
         state.score += BOSS.value;
         spawnParticles(state, { x: boss.x, y: boss.y, count: DEATH_PARTICLES, color: BOSS.color });
         spawnFloat(state, { x: boss.x, y: boss.y, text: '+' + BOSS.value });
+        spawnPickup(state, { x: boss.x, y: boss.y, type: 'bomb' });
+        spawnPickup(state, { x: boss.x, y: boss.y, type: 'gem' });
         state.boss = null;
         state.phase = 'victory';
         return;

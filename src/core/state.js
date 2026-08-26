@@ -2,7 +2,7 @@
 // Deterministic for a given seed; never uses Math.random.
 
 import { hashString, deriveStreams } from './rng.js';
-import { ARENA, PLAYER, BULLET, POOLS } from './constants.js';
+import { ARENA, PLAYER, BULLET, POOLS, PICKUP } from './constants.js';
 
 /** Normalize a seed: strings hash via FNV-1a to a uint32; numbers pass through. */
 function normalizeSeed(seed) {
@@ -14,6 +14,15 @@ function makeBulletPool(size) {
   const pool = [];
   for (let i = 0; i < size; i++) {
     pool.push({ x: 0, y: 0, vx: 0, vy: 0, r: 0, hitR: 0, life: 0, color: '', grazed: false, homing: false, active: false });
+  }
+  return pool;
+}
+
+/** Preallocate an inert pickup pool slot array. */
+function makePickupPool(size) {
+  const pool = [];
+  for (let i = 0; i < size; i++) {
+    pool.push({ x: 0, y: 0, vx: 0, vy: 0, type: '', life: 0, active: false });
   }
   return pool;
 }
@@ -53,6 +62,7 @@ export function createGame(seed) {
     bullets: { pool: makeBulletPool(BULLET.enemyPool), count: 0, next: 0 },
     enemies: [],
     boss: null,
+    pickups: { pool: makePickupPool(PICKUP.pool), count: 0 },
     wave: { floor: 1, state: 'spawning', intermissionT: 0, queue: [], spawnT: 0, spawned: 0, alive: 0 },
     particles: { pool: makeFxPool(POOLS.particles), count: 0, next: 0 },
     floats: { pool: makeFxPool(POOLS.floats), count: 0, next: 0 },

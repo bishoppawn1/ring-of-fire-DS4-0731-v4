@@ -1,39 +1,47 @@
-// Enemy lifecycle: spawn, movement (with wall bounce), firing, death.
-// Deterministic: all randomness comes from state.rng.spawn.
+// Enemy lifecycle: spawn (with elite variants), movement (drift, steering,
+// wall bounce), firing (aimed/radial/spiral/n-way/charged sniper), death
+// (score, particles, drops, splitter minis), and contact damage.
+// Deterministic: all randomness comes from state.rng.spawn / state.rng.misc.
 
 import { ARENA, ENEMY_TYPES, WAVE, BULLET } from './constants.js';
 import { circleOverlap } from './collision.js';
 import { swapRemove } from './bullets.js';
 import { aimed, ring, spiral, nWay } from './patterns.js';
 import { spawnParticles, spawnFloat } from './particles.js';
+import { spawnPickup, rollDrop } from './pickups.js';
+import { damagePlayer } from './player.js';
 
 const TAU = Math.PI * 2;
 const SPAWN_DIST = { min: 80, max: 260 };
-const SPEED = { shooter: 30, radial: 25, spiral: 0, tank: 15 };
+const SPEED = { shooter: 30, radial: 25, spiral: 0, tank: 15, diver: 170, mini: 90 };
+const ELITE = { rMult: 1.4, hpMult: 3, valueMult: 3 };
 
 /**
  * Spawn an enemy at a random ring position with a random drift velocity.
  * Consumes exactly 3 values from state.rng.spawn: angle, distance, direction.
+ * @param {boolean} [elite=false] When true, scales size/hp/value up.
  */
-export function spawnEnemy(state, type) {
+export function spawnEnemy(state, type, elite = false) {
   const angle = state.rng.spawn.next() * TAU;
   const dist = state.rng.spawn.float(SPAWN_DIST.min, SPAWN_DIST.max);
   const dir = state.rng.spawn.next() * TAU;
-  const speed = SPEED[type];
+  const speed = SPEED[type] ?? 0;
   const t = ENEMY_TYPES[type];
-  const hp = Math.round(t.hp * WAVE.hpScale(state.wave.floor));
+  const hp = Math.round(t.hp * WAVE.hpScale(state.wave.floor) * (elite ? ELITE.hpMult : 1));
   const enemy = {
     x: ARENA.x + Math.cos(angle) * dist,
     y: ARENA.y + Math.sin(angle) * dist,
     vx: Math.cos(dir) * speed,
     vy: Math.sin(dir) * speed,
-    r: t.r,
+    r: t.r * (elite ? ELITE.rMult : 1),
     hp,
     maxHp: hp,
     type,
+    elite,
     fireT: 0,
+    chargeT: 0,
     color: t.color,
-    value: t.value,
+    value: Math.round(t.value * (elite ? ELITE.valueMult : 1)),
     alive: true,
   };
   state.enemies.push(enemy);
@@ -72,9 +80,20 @@ function fire(state, e) {
   }
 }
 
+function steerDiver(e, state) {
+  const dx = state.player.x - e.x;
+  const dy = state.player.y - e.y;
+  const d = Math.hypot(dx, dy);
+  if (d > 1e-6) {
+    e.vx = (dx / d) * SPEED.diver;
+    e.vy = (dy / d) * SPEED.diver;
+  }
+}
+
 /** Integrate enemy movement, bounce off the arena wall, and fire on cooldown. */
 export function updateEnemies(state, dt) {
   for (const e of state.enemies) {
+    if (e.type === 'diver') steerDiver(e, state);
     e.x += e.vx * dt;
     e.y += e.vy * dt;
     const dx = e.x - ARENA.x;
@@ -83,18 +102,55 @@ export function updateEnemies(state, dt) {
     if (dist + e.r > ARENA.r) {
       bounceOffWall(e, dx, dy, dist);
     }
-    if (e.fireT <= 0) {
-      e.fireT = ENEMY_TYPES[e.type].fireEvery;
-      fire(state, e);
+    if (e.type === 'sniper' && e.chargeT > 0) {
+      e.chargeT -= dt;
+      if (e.chargeT <= 0) {
+        e.chargeT = 0;
+        aimed(state, {
+          x: e.x, y: e.y,
+          tx: state.player.x, ty: state.player.y,
+          speed: WAVE.bulletSpeed(state.wave.floor) * ENEMY_TYPES.sniper.chargeSpeed,
+          r: BULLET.visualR.small,
+          jitter: 0,
+        });
+      }
+    } else if (e.fireT <= 0) {
+      if (e.type === 'sniper') {
+        e.chargeT = ENEMY_TYPES.sniper.chargeTime;
+        e.fireT = ENEMY_TYPES.sniper.fireEvery;
+      } else {
+        e.fireT = ENEMY_TYPES[e.type].fireEvery;
+        fire(state, e);
+      }
     } else {
       e.fireT -= dt;
     }
   }
 }
 
+function killEnemy(state, e, index) {
+  if (e.type === 'splitter') {
+    const m1 = spawnEnemy(state, 'mini');
+    const m2 = spawnEnemy(state, 'mini');
+    m1.x = e.x - 10;
+    m1.y = e.y;
+    m2.x = e.x + 10;
+    m2.y = e.y;
+  }
+  state.score += e.value;
+  spawnParticles(state, { x: e.x, y: e.y, count: e.type === 'tank' ? 24 : 10, color: e.color });
+  spawnFloat(state, { x: e.x, y: e.y, text: '+' + e.value });
+  const drop = rollDrop(state, e.elite);
+  if (drop !== null) spawnPickup(state, { x: e.x, y: e.y, type: drop });
+  const last = state.enemies.length - 1;
+  state.enemies[index] = state.enemies[last];
+  state.enemies.pop();
+  state.wave.alive -= 1;
+}
+
 /**
  * Player bullets vs enemies: consume the bullet on contact, damage the enemy,
- * and resolve death (score, particles, float, removal).
+ * and resolve death (score, particles, float, drops, removal).
  */
 export function checkEnemyHits(state) {
   let i = 0;
@@ -106,15 +162,7 @@ export function checkEnemyHits(state) {
       if (circleOverlap(b.x, b.y, b.hitR, e.x, e.y, e.r)) {
         state.playerBullets.count = swapRemove(state.playerBullets.pool, state.playerBullets.count, i);
         e.hp -= 1;
-        if (e.hp <= 0) {
-          state.score += e.value;
-          spawnParticles(state, { x: e.x, y: e.y, count: e.type === 'tank' ? 24 : 10, color: e.color });
-          spawnFloat(state, { x: e.x, y: e.y, text: '+' + e.value });
-          const last = state.enemies.length - 1;
-          state.enemies[j] = state.enemies[last];
-          state.enemies.pop();
-          state.wave.alive -= 1;
-        }
+        if (e.hp <= 0) killEnemy(state, e, j);
         hit = true;
         break;
       }
@@ -123,3 +171,25 @@ export function checkEnemyHits(state) {
   }
 }
 
+/** Enemy bodies damage the player on contact; divers kamikaze and die. */
+export function checkEnemyContact(state) {
+  const p = state.player;
+  let i = 0;
+  while (i < state.enemies.length) {
+    const e = state.enemies[i];
+    if (circleOverlap(p.x, p.y, p.r, e.x, e.y, e.r)) {
+      if (e.type === 'diver') {
+        state.enemies[i] = state.enemies[state.enemies.length - 1];
+        state.enemies.pop();
+        state.wave.alive -= 1;
+        spawnParticles(state, { x: e.x, y: e.y, count: 10, color: e.color });
+        damagePlayer(state, 1);
+      } else {
+        damagePlayer(state, 1);
+        i++;
+      }
+    } else {
+      i++;
+    }
+  }
+}

@@ -9,7 +9,8 @@ const MAX_TRANSITIONS_PER_TICK = 8;
 
 /**
  * Build the spawn queue for the current floor from the wave RNG stream.
- * Floor 1: shooter/radial only; spiral unlocks at floor 2, tank at floor 3.
+ * Floor 1: shooter/radial only; spiral + diver unlock at floor 2,
+ * tank + splitter at floor 3, sniper at floor 4.
  */
 function buildQueue(state) {
   const entries = [
@@ -17,6 +18,9 @@ function buildQueue(state) {
     { value: 'radial', w: 30 },
     { value: 'spiral', w: state.wave.floor >= 2 ? 20 : 0 },
     { value: 'tank', w: state.wave.floor >= 3 ? 10 : 0 },
+    { value: 'diver', w: state.wave.floor >= 2 ? 15 : 0 },
+    { value: 'splitter', w: state.wave.floor >= 3 ? 12 : 0 },
+    { value: 'sniper', w: state.wave.floor >= 4 ? 10 : 0 },
   ];
   const queue = [];
   const count = WAVE.enemyCount(state.wave.floor);
@@ -50,7 +54,8 @@ export function updateWaves(state, dt) {
         } else {
           w.spawnT -= dt;
           if (w.spawnT <= 0) {
-            spawnEnemy(state, w.queue.shift());
+            const elite = state.rng.wave.next() < WAVE.eliteChance;
+            spawnEnemy(state, w.queue.shift(), elite);
             w.spawned += 1;
             w.spawnT = WAVE.spawnInterval(w.floor);
             if (w.queue.length === 0 && w.spawned > 0) {

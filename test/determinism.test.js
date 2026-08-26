@@ -32,11 +32,12 @@ function run(seed, input, ticks) {
   return cloneData(s);
 }
 
-// Orbit input: cycle right/up/left/down every 2s while holding fire. A
-// survivable movement pattern now that enemy bullets actually fly.
+// Orbit input: cycle right/up/left/down every 2s, firing only during the
+// horizontal phases. Focus keeps the guns auto-aimed while the player
+// circles; half-DPS keeps the run alive for the full 60s without winning.
 const orbit = (i) => {
   const phase = Math.floor(i / 120) % 4;
-  return { fire: true, right: phase === 0, up: phase === 1, left: phase === 2, down: phase === 3 };
+  return { fire: phase === 0 || phase === 2, focus: true, right: phase === 0, up: phase === 1, left: phase === 2, down: phase === 3 };
 };
 
 test('determinism: same seed, 900 ticks, no input -> byte-identical full state', () => {
