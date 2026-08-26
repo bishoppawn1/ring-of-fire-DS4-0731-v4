@@ -178,6 +178,29 @@
     </div>
   </div>
 
+  <script>
+    // ES modules are CORS-blocked over file:// (and 404 on a wrong server
+    // path), which would leave the Start button dead. Surface guidance
+    // instead: listen for script load failures, with a timeout fallback.
+    (function () {
+      var nosupport = document.getElementById('nosupport');
+      function show() {
+        nosupport.hidden = false;
+        nosupport.textContent =
+          'Could not load the game scripts. ES modules need a local server: run "npm run serve" and open http://localhost:8000';
+      }
+      window.addEventListener(
+        'error',
+        function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT') show();
+        },
+        true,
+      );
+      setTimeout(function () {
+        if (typeof window.__ringOfFire === 'undefined') show();
+      }, 1000);
+    })();
+  </script>
   <script type="module" src="src/shell/main.js"></script>
 </body>
 </html>
