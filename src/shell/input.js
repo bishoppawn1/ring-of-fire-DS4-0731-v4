@@ -15,6 +15,7 @@ const HELD = {
   ArrowDown: 'down',
   KeyS: 'down',
   Space: 'fire',
+  KeyF: 'focus',
 };
 
 // Enter doubles as start and restart.
@@ -23,6 +24,8 @@ const EDGE = {
   ShiftRight: ['dash'],
   Enter: ['start', 'restart'],
   KeyP: ['pause'],
+  KeyX: ['bomb'],
+  KeyM: ['mute'],
 };
 
 /**
@@ -34,8 +37,8 @@ const EDGE = {
  *   edge keys are true once and cleared by the next get() call.
  */
 export function createInput(target = window) {
-  const held = { left: false, right: false, up: false, down: false, fire: false };
-  const edge = { dash: false, start: false, restart: false, pause: false };
+  const held = { left: false, right: false, up: false, down: false, fire: false, focus: false };
+  const edge = { dash: false, start: false, restart: false, pause: false, bomb: false, mute: false };
 
   function onKeyDown(e) {
     const heldKey = HELD[e.code];
@@ -65,15 +68,20 @@ export function createInput(target = window) {
       up: held.up,
       down: held.down,
       fire: held.fire,
+      focus: held.focus,
       dash: edge.dash,
       start: edge.start,
       restart: edge.restart,
       pause: edge.pause,
+      bomb: edge.bomb,
+      mute: edge.mute,
     };
     edge.dash = false;
     edge.start = false;
     edge.restart = false;
     edge.pause = false;
+    edge.bomb = false;
+    edge.mute = false;
     return out;
   }
 

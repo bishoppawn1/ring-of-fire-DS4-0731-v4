@@ -143,27 +143,35 @@
       <span><span class="label">FLOOR</span><span id="floor">1</span></span>
       <span><span class="label">SCORE</span><span id="score">0</span></span>
       <span><span class="label">DASH</span><span id="dash">READY</span></span>
+      <span><span class="label">BOMB</span><span id="bomb">2</span></span>
+      <span><span class="label">SEED</span><span id="seed">-</span></span>
+      <span id="combo" hidden></span>
+      <span id="mute" class="label">MUTE: OFF</span>
     </div>
     <canvas id="game" width="800" height="800"></canvas>
 
     <div id="menu" class="overlay">
       <h1>Ring of Fire</h1>
       <p>
-        WASD / arrow keys to move &middot; SPACE to fire &middot; SHIFT to dash &middot; P to pause<br>
-        Survive the waves. Graze bullets for bonus score.
+        WASD / arrows to move &middot; SPACE to fire &middot; SHIFT to dash &middot; F to focus &middot; X to bomb &middot; P to pause &middot; M to mute<br>
+        Graze bullets to charge your NOVA. Chain kills for combo multipliers.
       </p>
+      <p>Best: <span id="best-score">0</span></p>
+      <p><label>Seed: <input id="seed-input" placeholder="optional"></label></p>
       <button id="start-btn">Start</button>
     </div>
 
     <div id="gameover" class="overlay" hidden>
       <h2>Game Over</h2>
       <p>Final score: <span id="final-score">0</span></p>
+      <p id="new-best" hidden>NEW BEST!</p>
       <button id="restart-btn">Restart</button>
     </div>
 
     <div id="victory" class="overlay" hidden>
       <h2>Victory</h2>
       <p>Final score: <span id="victory-score">0</span></p>
+      <p id="victory-best" hidden>NEW BEST!</p>
       <button id="victory-restart-btn">Restart</button>
     </div>
 

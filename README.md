@@ -11,12 +11,42 @@ health-based damage, floor progression, and a boss every 5 floors.
 | Key | Action |
 |-----|--------|
 | WASD / Arrow keys | Move |
-| SPACE | Fire |
-| SHIFT | Dash (brief i-frames) |
+| SPACE | Fire (follows movement; auto-aims when idle) |
+| SHIFT | Dash (brief i-frames + ring burst) |
+| F | Focus (slow movement, always auto-aim) |
+| X | Bomb (clears enemy bullets, limited charges) |
 | P | Pause |
+| M | Mute |
 | ENTER | Start / Restart |
 
-Graze bullets (pass close without touching) for +10 bonus score.
+## Arsenal
+
+- **Weapon levels** — the gun upgrades every floor: single, twin, 3-way,
+  5-way spread (bullets change color per level).
+- **NOVA** — graze bullets to charge the gold ring around the player; a full
+  meter fires a 12-bullet 360° burst.
+- **Dash burst** — every dash releases a ring of bullets.
+- **Seeker** — pickups make your shots home toward enemies for 8 seconds.
+- **Bombs** — start with 2, gain more from pickups and boss kills.
+
+## Enemies & pickups
+
+- **Diver** — fast kamikaze that steers at you and dies on contact.
+- **Splitter** — splits into two minis when killed.
+- **Sniper** — charges (pulsing ring) then fires a 3x-speed aimed shot.
+- **Elites** — rare 3x-size/HP/value variants that always drop a pickup.
+- **Pickups** — gems (+100), heal (+1 HP), shield (absorbs one hit),
+  bomb charge, and seeker; magnetized toward you when close.
+- **Combo** — kills chain a x1-x5 score multiplier; taking damage resets it.
+- **Boss** — three phases plus an enraged final phase below 15% HP; drops a
+  bomb charge and a gem on death.
+
+## Meta
+
+- **Seeds** — enter a seed on the menu to replay a deterministic run; the
+  current seed is shown in the HUD.
+- **High score** — your best run persists in localStorage.
+- **Sound** — synthesized WebAudio effects (no assets), toggle with M.
 
 ## Run locally
 

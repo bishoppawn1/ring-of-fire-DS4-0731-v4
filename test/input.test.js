@@ -89,6 +89,32 @@ test('arrows and Space call preventDefault on keydown', () => {
   }
 });
 
+test('KeyF holds focus until keyup', () => {
+  const target = makeTarget();
+  const input = createInput(target);
+  target.dispatch('keydown', key('KeyF'));
+  assert.equal(input.get().focus, true);
+  assert.equal(input.get().focus, true); // held across get() calls
+  target.dispatch('keyup', key('KeyF'));
+  assert.equal(input.get().focus, false);
+});
+
+test('KeyX bomb edge fires once then clears', () => {
+  const target = makeTarget();
+  const input = createInput(target);
+  target.dispatch('keydown', key('KeyX'));
+  assert.equal(input.get().bomb, true);
+  assert.equal(input.get().bomb, false);
+});
+
+test('KeyM mute edge fires once then clears', () => {
+  const target = makeTarget();
+  const input = createInput(target);
+  target.dispatch('keydown', key('KeyM'));
+  assert.equal(input.get().mute, true);
+  assert.equal(input.get().mute, false);
+});
+
 test('dispose removes all listeners', () => {
   const target = makeTarget();
   const input = createInput(target);
