@@ -12,7 +12,7 @@ export const BULLET = {
 export const ENEMY_TYPES = {
   shooter: { r: 14, hp: 1, value: 100, fireEvery: 1.6, color: '#ffaa33' },
   radial: { r: 14, hp: 1, value: 150, fireEvery: 2.2, color: '#ff8833' },
-  spiral: { r: 14, hp: 2, value: 200, color: '#ffcc44' },
+  spiral: { r: 14, hp: 2, value: 200, fireEvery: 1.8, color: '#ffcc44' },
   tank: { r: 22, hp: 8, value: 400, fireEvery: 2.5, color: '#dd6644' },
 };
 export const WAVE = {
