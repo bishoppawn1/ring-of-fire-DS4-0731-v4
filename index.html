@@ -130,6 +130,9 @@
     #stage {
       position: relative;
       width: 800px;
+      /* The canvas is 800px content + 1px borders = 802px outer; clip the
+         2px overflow so overlays (800px) cover the stage edge-to-edge. */
+      overflow: hidden;
     }
   </style>
 </head>
