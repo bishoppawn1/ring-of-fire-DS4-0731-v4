@@ -26,6 +26,11 @@ test('X bomb consumes a charge and clears enemy bullets', async ({ page }) => {
   await startRun(page);
   await page.evaluate(() => {
     const s = window.__ringOfFire.state;
+    // Long intermission: no enemies spawn or fire during the assertion.
+    s.wave.state = 'intermission';
+    s.wave.intermissionT = 10;
+    s.wave.alive = 0;
+    s.enemies = [];
     s.bullets.pool[0] = {
       x: 300, y: 300, vx: 0, vy: 0, r: 5, hitR: 3.5,
       life: 5, color: '#ff5566', grazed: false, active: true,
