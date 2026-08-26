@@ -3,14 +3,15 @@
 // the active prefix. Spawn scans from 0 so manually-consumed holes get reused.
 
 import { circleOverlap, within } from './collision.js';
-import { BULLET, COLORS, ARENA } from './constants.js';
+import { BULLET, COLORS, ARENA, PLAYER } from './constants.js';
 import { damagePlayer } from './player.js';
 
+const TAU = Math.PI * 2;
 const DEFAULT_LIFE = 5.0;
 const GRAZE_SCORE = 10;
 
 /** Fill the first inactive slot of a pool; null when the pool is exhausted. */
-function spawnInto(container, { x, y, vx, vy, r, color, life }, defaultColor) {
+function spawnInto(container, { x, y, vx, vy, r, color, life, homing }, defaultColor) {
   const pool = container.pool;
   let index = -1;
   for (let i = 0; i < pool.length; i++) {
@@ -30,6 +31,7 @@ function spawnInto(container, { x, y, vx, vy, r, color, life }, defaultColor) {
   b.life = life ?? DEFAULT_LIFE;
   b.color = color ?? defaultColor;
   b.grazed = false;
+  b.homing = homing === true;
   b.active = true;
   if (index >= container.count) {
     container.count++;
@@ -60,11 +62,40 @@ export function swapRemove(pool, count, index) {
   return count - 1;
 }
 
-/** Integrate one pool: move, age, and swap-remove expired bullets. */
-function updatePool(container, dt) {
+/** Steer a homing bullet toward the nearest enemy or boss, capped turn rate. */
+function steerHoming(b, state, dt) {
+  let best = null;
+  let bestD = Infinity;
+  const consider = (x, y) => {
+    const dx = x - b.x;
+    const dy = y - b.y;
+    const d = dx * dx + dy * dy;
+    if (d < bestD) {
+      bestD = d;
+      best = { x, y };
+    }
+  };
+  for (const e of state.enemies) consider(e.x, e.y);
+  if (state.boss !== null) consider(state.boss.x, state.boss.y);
+  if (best === null) return;
+  const target = Math.atan2(best.y - b.y, best.x - b.x);
+  const current = Math.atan2(b.vy, b.vx);
+  let diff = target - current;
+  while (diff > Math.PI) diff -= TAU;
+  while (diff < -Math.PI) diff += TAU;
+  const turn = Math.sign(diff) * Math.min(Math.abs(diff), PLAYER.seekerTurn * dt);
+  const angle = current + turn;
+  const speed = Math.hypot(b.vx, b.vy);
+  b.vx = Math.cos(angle) * speed;
+  b.vy = Math.sin(angle) * speed;
+}
+
+/** Integrate one pool: steer homing, move, age, and swap-remove expired. */
+function updatePool(state, container, dt) {
   let i = 0;
   while (i < container.count) {
     const b = container.pool[i];
+    if (b.homing) steerHoming(b, state, dt);
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.life -= dt;
@@ -78,8 +109,8 @@ function updatePool(container, dt) {
 
 /** Integrate all active bullets in both pools. */
 export function updateBullets(state, dt) {
-  updatePool(state.bullets, dt);
-  updatePool(state.playerBullets, dt);
+  updatePool(state, state.bullets, dt);
+  updatePool(state, state.playerBullets, dt);
 }
 
 /** Cull one pool: drop bullets beyond the arena boundary plus margin. */
@@ -123,7 +154,8 @@ export function checkBulletHits(state) {
   }
 }
 
-/** Award +10 once per bullet that enters the graze radius (i-frames included). */
+/** Award +10 once per bullet that enters the graze radius (i-frames included)
+ * and charge the player's NOVA meter. */
 export function checkGraze(state) {
   const { player } = state;
   for (let i = 0; i < state.bullets.count; i++) {
@@ -131,6 +163,7 @@ export function checkGraze(state) {
     if (!b.grazed && within(player.x, player.y, player.grazeR + b.hitR, b.x, b.y)) {
       b.grazed = true;
       state.score += GRAZE_SCORE;
+      player.charge = Math.min(player.charge + PLAYER.grazeCharge, PLAYER.chargeMax);
     }
   }
 }

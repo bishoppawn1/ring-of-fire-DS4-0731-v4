@@ -4,6 +4,15 @@ export const PLAYER = {
   r: 3, grazeR: 20, hp: 4, speed: 220, dashSpeed: 770, dashTime: 0.15,
   dashCd: 0.8, dashInvuln: 0.25, hitInvuln: 1.0, fireCd: 0.125,
   bulletSpeed: 520, bulletR: 4, bulletLife: 1.2,
+  focusSpeed: 110,
+  twinOffset: 5,
+  spreadL3: 0.21,
+  spreadL4: [0.35, 0.175],
+  novaCount: 12, novaSpeed: 380, novaR: 5,
+  dashBurstCount: 8, dashBurstSpeed: 420, dashBurstR: 3.5,
+  grazeCharge: 12, chargeMax: 100,
+  bombCount: 10, bombSpeed: 460, bombR: 6, bombLife: 0.5, bombMax: 2, bombInvuln: 0.5,
+  seekerTime: 8, seekerTurn: 6,
 };
 export const BULLET = {
   enemyPool: 1000, playerPool: 64, hitboxScale: 0.7, cullMargin: 60,
@@ -26,6 +35,8 @@ export const BOSS = { hp: 400, value: 5000, r: 40, color: '#cc33ff', phaseAt: [0
 export const COLORS = {
   bg: '#0b0e14', ring: '#e8e8f0', player: '#33dd55', playerBullet: '#66ccff',
   enemyBullet: '#ff5566', particle: '#ffdd88', float: '#ffffff',
+  weaponL2: '#55ddff', weaponL3: '#77aaff', weaponL4: '#bb99ff',
+  nova: '#ffdd88', bomb: '#ff8833', dashBurst: '#66ccff',
 };
 export const TIMING = { fixedStep: 1 / 60, maxFrameDelta: 0.05, intermission: 1.5 };
 export const POOLS = { particles: 256, floats: 32 };

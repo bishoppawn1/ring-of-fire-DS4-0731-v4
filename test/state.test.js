@@ -33,6 +33,8 @@ test('createGame returns full state shape', () => {
     r: 3, grazeR: 20, hp: 4, maxHp: 4,
     invulnT: 0, dashT: 0, dashCd: 0, fireCd: 0,
     facingX: 0, facingY: -1,
+    charge: 0, bombs: PLAYER.bombMax, shield: 0, seekerT: 0,
+    combo: 0, comboT: 0, shake: 0,
   });
 
   // pools

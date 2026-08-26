@@ -51,11 +51,12 @@ test('integration: 600 ticks of fire -> score > 0 (locked seed 15)', () => {
   assert.ok(s.score > 0, `score=${s.score}`);
 });
 
-// Orbit input: cycle right/up/left/down every 2s while holding fire — a
+// Orbit input: cycle right/up/left/down every 2s while holding fire and
+// focus. Focus keeps the guns auto-aimed while the player circles — a
 // survivable movement pattern now that enemy bullets actually fly.
 const orbit = (i) => {
   const phase = Math.floor(i / 120) % 4;
-  return { fire: true, right: phase === 0, up: phase === 1, left: phase === 2, down: phase === 3 };
+  return { fire: true, focus: true, right: phase === 0, up: phase === 1, left: phase === 2, down: phase === 3 };
 };
 
 test('long run: fire until floor 2 within the tick cap (locked seed 15)', () => {

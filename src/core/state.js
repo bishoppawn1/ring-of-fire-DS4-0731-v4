@@ -13,7 +13,7 @@ function normalizeSeed(seed) {
 function makeBulletPool(size) {
   const pool = [];
   for (let i = 0; i < size; i++) {
-    pool.push({ x: 0, y: 0, vx: 0, vy: 0, r: 0, hitR: 0, life: 0, color: '', grazed: false, active: false });
+    pool.push({ x: 0, y: 0, vx: 0, vy: 0, r: 0, hitR: 0, life: 0, color: '', grazed: false, homing: false, active: false });
   }
   return pool;
 }
@@ -46,6 +46,8 @@ export function createGame(seed) {
       r: PLAYER.r, grazeR: PLAYER.grazeR, hp: PLAYER.hp, maxHp: PLAYER.hp,
       invulnT: 0, dashT: 0, dashCd: 0, fireCd: 0,
       facingX: 0, facingY: -1,
+      charge: 0, bombs: PLAYER.bombMax, shield: 0, seekerT: 0,
+      combo: 0, comboT: 0, shake: 0,
     },
     playerBullets: { pool: makeBulletPool(BULLET.playerPool), count: 0, next: 0 },
     bullets: { pool: makeBulletPool(BULLET.enemyPool), count: 0, next: 0 },
