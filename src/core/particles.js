@@ -1,5 +1,6 @@
-// Pooled particle + floating-text VFX. Purely cosmetic: Math.random is allowed
-// here (gameplay determinism comes from the seeded RNG in state.js).
+// Pooled particle + floating-text VFX. Deterministic: all randomness comes
+// from state.rng.misc (never Math.random), keeping full runs byte-identical
+// for a given seed.
 
 const FLOAT = { vx: 0, vy: -30, life: 0.8, color: '#ffffff' };
 
@@ -14,14 +15,14 @@ export function spawnParticles(state, { x, y, count, color, speed }) {
   for (let i = 0; i < pool.length && spawned < count; i++) {
     const slot = pool[i];
     if (slot.active) continue;
-    const angle = Math.random() * Math.PI * 2;
-    const spd = speed ?? (20 + Math.random() * 100);
+    const angle = state.rng.misc.next() * Math.PI * 2;
+    const spd = speed ?? (20 + state.rng.misc.next() * 100);
     slot.x = x;
     slot.y = y;
     slot.vx = Math.cos(angle) * spd;
     slot.vy = Math.sin(angle) * spd;
     slot.age = 0;
-    slot.life = 0.3 + Math.random() * 0.3;
+    slot.life = 0.3 + state.rng.misc.next() * 0.3;
     slot.color = color;
     slot.active = true;
     spawned++;
